@@ -44,11 +44,9 @@ https://cdn.jsdelivr.net/gh/singleton-sd/leasemate-assets@<sha>/svg/leasemate-ic
 ## npm package
 
 Pages CDN is primary for HTML consumers. The `gh-pages` branch serves the
-latest catalog at site root and an immutable `/releases/<tag>/` snapshot for
-each GitHub Release (triggered on `release: published`, not tag push).
-`@singleton-sd/leasemate-assets` publishes via GitHub Actions Trusted
-Publishing (OIDC) — `.github/workflows/release.yml`. The git push uses the
-singleton-release GitHub App (`vars.RELEASE_APP_ID` +
-`secrets.RELEASE_APP_PRIVATE_KEY`) via `git extraheader`, never
-`GITHUB_TOKEN` or a PAT, and never a token in the origin URL. Do not add
-`NPM_TOKEN`.
+latest release at site root and an immutable `/releases/<version>/` snapshot
+for each release. `@singleton-sd/leasemate-assets` publishes via npm Trusted
+Publishing (OIDC). Both come from the shared Singleton asset workflows that
+`.github/workflows/release.yml` calls (singleton-sd/.github#112); the git
+pushes use the singleton-release App with its key from Key Vault. Do not add
+`NPM_TOKEN` or a release secret.

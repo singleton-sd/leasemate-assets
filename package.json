@@ -39,16 +39,14 @@
     "build": "node scripts/build.mjs",
     "generate": "pnpm build",
     "prepublishOnly": "pnpm sync:legacy-svg && pnpm validate && pnpm build",
-    "release": "release-it -VV --dry-run --ci",
-    "release:ci": "release-it --ci",
-    "release:bump": "release-it --ci --git.commit=false --git.tag=false --git.push=false --npm.publish=false --github.release=false"
+    "prepare": "husky"
   },
   "devDependencies": {
-    "@release-it/conventional-changelog": "^10.0.6",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@resvg/resvg-js": "^2.6.2",
-    "conventional-changelog-conventionalcommits": "^8.0.0",
+    "husky": "9.1.7",
     "opentype.js": "1.3.4",
-    "release-it": "^19.2.4",
     "sharp": "^0.33.5",
     "to-ico": "^1.1.5"
   },

@@ -6,12 +6,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -43,3 +44,20 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+  # Commit types pick the release bump (singleton-sd/.github docs/release.md).
+  commitlint:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: singleton-sd/.github/.github/workflows/commitlint.yml@v1
+
+  # The release build, packed and verified, nothing published.
+  assets-dry-run:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      id-token: write # checked when the run starts, even on a dry run
+    uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
+    with:
+      dry_run: true
