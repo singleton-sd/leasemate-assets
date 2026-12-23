@@ -1,6 +1,6 @@
 {
   "name": "@singleton-sd/leasemate-assets",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "LeaseMate brand SVG masters, favicons, and OG images. Primary delivery is GitHub Pages CDN; npm ships the versioned dist catalog.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
