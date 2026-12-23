@@ -41,12 +41,14 @@ pnpm build
 ```
 
 CI must leave `src/` and `svg/` unchanged (`git diff` clean after build).
-Releases (`.github/workflows/release.yml`) bump in a read-only prepare job,
-then mint the **singleton-release** GitHub App token last in publish
-(`vars.RELEASE_APP_ID` + `secrets.RELEASE_APP_PRIVATE_KEY`) so the push can
-bypass the CodeRabbit required ruleset. Do not use `GITHUB_TOKEN` or a PAT
-for that push, and do not put the token in the origin URL. Do not add
-`NPM_TOKEN` (OIDC Trusted Publishing). See [CONTRIBUTING.md](CONTRIBUTING.md).
+Releases (`.github/workflows/release.yml`) follow the shared Singleton
+asset-repo flow (singleton-sd/.github#112): `release-version.yml` versions
+from conventional commits and pushes the release commit and tag with the
+singleton-release App (key from Key Vault over OIDC, no repo secret), then
+`assets-publish.yml` publishes npm (Trusted Publishing; do not add
+`NPM_TOKEN`), the gh-pages catalog and the `/releases/<version>/` snapshot.
+Do not add a release tool (release-it, a semantic-release config) and do not
+rename `release.yml`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Related
 

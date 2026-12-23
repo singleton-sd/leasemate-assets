@@ -11,7 +11,7 @@ Package: [`@singleton-sd/leasemate-assets`](https://www.npmjs.com/package/@singl
 for HTML consumers; npm ships a versioned `dist/` + masters for apps. GitHub
 Pages is served from the `gh-pages` branch: the site root is the latest
 catalog, and each release also publishes an immutable snapshot at
-`/releases/<tag>/`.
+`/releases/<version>/`.
 
 ```sh
 pnpm add @singleton-sd/leasemate-assets
@@ -54,7 +54,7 @@ Base: **https://assets.leasemate.poc.singletonsd.com**
 | Icon PNG 512 | `https://assets.leasemate.poc.singletonsd.com/png/leasemate-icon-dark-512.png` |
 | OAuth 120 | `https://assets.leasemate.poc.singletonsd.com/png/leasemate-oauth-120.png` |
 
-Pinned snapshot (same file after a release tag `0.1.0`):
+Pinned snapshot (same file as released in `0.1.0`):
 `https://assets.leasemate.poc.singletonsd.com/releases/0.1.0/png/leasemate-icon-dark-512.png`
 
 DNS + Pages setup: [`docs/deployment.md`](docs/deployment.md).
@@ -89,11 +89,10 @@ pnpm build   # writes dist/ (gitignored)
 
 Requires Node 22 (`.nvmrc`) and pnpm 11 (`packageManager` field).
 
-Release (CI only): `.github/workflows/release.yml` (prepare without the App
-token, then publish). The push uses the singleton-release GitHub App
-(`vars.RELEASE_APP_ID` + `secrets.RELEASE_APP_PRIVATE_KEY`). Do not use
-`GITHUB_TOKEN` or a PAT, and do not put the token in the origin URL.
-Local dry-run: `pnpm release`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Release (CI only): merging to `main` runs `.github/workflows/release.yml`,
+which calls the shared Singleton `release-version.yml` and
+`assets-publish.yml`. There is no local release command. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Layout
 
