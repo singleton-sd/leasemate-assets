@@ -39,8 +39,15 @@ This repo follows the Singleton asset-repo standard
 A merge that releases nothing (`docs:`, `chore:`, `ci:` only) publishes
 nothing, so the Pages root is always the latest release. A failed publish job
 is safe to re-run: npm, the snapshot and the release assets are each a no-op
-when they already hold the same contents. Pull requests run the same build as
-a dry run (`assets-dry-run`).
+when they already hold the same contents. Use **Re-run failed jobs** on that
+Release run, never **Re-run all jobs** (the `release` job would plan again
+and skip or repeat the publish). Re-run within the build artifact's retention
+(at most 7 days) and only when no newer release is published, running or
+queued: the `pages` job replaces the site root with the version it holds
+(singleton-sd/.github#188). Otherwise cut a new release with `workflow_dispatch`:
+`release_type: auto` when `main` has `feat`/`fix` commits since the failed tag,
+`patch` only when it has none. Never move or delete a released tag. Pull
+requests run the same build as a dry run (`assets-dry-run`).
 
 Tags up to `0.2.1` are unprefixed (release-it); from the next release they are
 `vX.Y.Z`, continuing from the highest old tag. Snapshot paths stay
