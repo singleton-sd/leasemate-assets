@@ -29,7 +29,12 @@ white and grays only — no product accent colour.
 - Branch from latest `origin/main` in a dedicated worktree:
   `feat/<issue>-<kebab-title>` (or `fix/` / `docs/`).
 - Prefer conventional commits with the GitHub issue: `feat: #1 …`.
-- Open a PR for human review; do not merge.
+- Open the PR as a draft and mark it ready once CI is green. The agent that
+  opened it merges it after its review rounds, as the handbook
+  `rules/agent-pr-workflow.md` "Merge your own PR" says (Pato, 24 Dec 2026,
+  on #6): CI green, 2 clean rounds in a row (or 5 rounds with no serious
+  finding open), every thread answered and resolved, merge commit. A PR that
+  needs Pato's OK (security, cost, irreversible) is left for him.
 
 ## Build / verify
 

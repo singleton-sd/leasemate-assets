@@ -40,6 +40,7 @@ test("release.yml builds the merged commit, releases only it, then publishes the
   assert.ok(jobs.release.includes("needs: build"));
   assert.ok(jobs.release.includes(`uses: ${SHARED}release-version.yml@v1`));
   assert.ok(jobs.release.includes("source_sha: ${{ needs.build.outputs.source_sha }}"));
+  assert.ok(!jobs.release.some((l) => l.startsWith("dry_run")));
   assert.ok(!jobs.release.some((l) => l.startsWith("if:")));
   // publish: the real run on the release tag.
   assert.ok(jobs.publish.includes("needs: release"));

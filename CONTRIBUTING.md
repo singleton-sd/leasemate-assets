@@ -30,8 +30,12 @@ This repo follows the Singleton asset-repo standard
    `vX.Y.Z ...` cuts exactly that version; `workflow_dispatch` can force
    `patch`, `minor` or `major`. It releases only the commit `build` built:
    when `main` moved on meanwhile, a push run releases nothing and the run
-   for the newer commit releases it; a milestone or manual run fails, so
-   re-close the milestone or start a new manual run.
+   for the newer commit releases it (a `[skip ci]` commit starts no run, so
+   it waits for the next merge or a manual run); a milestone or manual run
+   fails, so re-close the milestone or start a new manual run. Every Release
+   run, re-runs included, joins one queue per branch that keeps only the
+   newest waiting run: re-run only when no Release run is waiting, and
+   check that the re-run attempt completed.
 3. When it released, `assets-publish.yml` (shared) builds that tag once
    (`pnpm install --frozen-lockfile`, `validate`, `test`, `build`), then:
    - publishes `@singleton-sd/leasemate-assets` to npm with Trusted
