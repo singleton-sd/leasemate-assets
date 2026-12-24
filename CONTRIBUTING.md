@@ -30,12 +30,12 @@ This repo follows the Singleton asset-repo standard
    `vX.Y.Z ...` cuts exactly that version; `workflow_dispatch` can force
    `patch`, `minor` or `major`. It releases only the commit `build` built:
    when `main` moved on meanwhile, a push run releases nothing and the run
-   for the newer commit releases it (a `[skip ci]` commit starts no run, so
-   it waits for the next merge or a manual run); a milestone or manual run
-   fails, so re-close the milestone or start a new manual run. Every Release
-   run, re-runs included, joins one queue per branch that keeps only the
-   newest waiting run: re-run only when no Release run is waiting, and
-   check that the re-run attempt completed.
+   for the newer commit releases it (a commit with the skip-ci marker starts
+   no run, so it waits for the next merge or a manual run); a milestone or
+   manual run fails, so re-close the milestone or start a new manual run.
+   Every Release run, re-runs included, joins one queue per branch that
+   keeps only the newest waiting run: re-run only when no Release run is
+   waiting, and check that the re-run attempt completed.
 3. When it released, `assets-publish.yml` (shared) builds that tag once
    (`pnpm install --frozen-lockfile`, `validate`, `test`, `build`), then:
    - publishes `@singleton-sd/leasemate-assets` to npm with Trusted
@@ -45,6 +45,16 @@ This repo follows the Singleton asset-repo standard
      other contents fails the run; it is never overwritten);
    - attaches `leasemate-assets-<version>.tar.gz` and its `.sha256` to the
      GitHub Release.
+
+Never write the skip-ci marker (the words `skip ci` in square brackets, or
+GitHub's other forms such as `ci skip`, `no ci`, `skip actions` or
+`actions skip` in square brackets) anywhere in a commit message, pull request
+title or merge commit message, not even in prose or a quoted note: GitHub then
+starts no push or pull request workflow for that commit, and a pull request
+whose head commit has it gets no checks at all. A merge commit takes its
+message from the pull request title, and a squash commit also lists the branch
+commits, so check the message before merging. Call it "the skip-ci marker"
+instead. Only the release commit above carries it.
 
 A merge that releases nothing (`docs:`, `chore:`, `ci:` only) publishes
 nothing, so the Pages root is always the latest release. A failed publish job
