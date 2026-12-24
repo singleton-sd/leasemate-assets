@@ -27,6 +27,9 @@ function releaseJobs(wf) {
   return jobs;
 }
 
+/** True when a job names dry_run in any YAML form (plain or quoted key, flow mapping). */
+const mentionsDryRun = (lines) => /dry_run/.test(lines.join("\n"));
+
 test("release.yml builds the merged commit, releases only it, then publishes the tag", () => {
   const wf = read("release.yml");
   assert.match(wf, /^permissions: \{\}$/m);
@@ -40,18 +43,34 @@ test("release.yml builds the merged commit, releases only it, then publishes the
   assert.ok(jobs.release.includes("needs: build"));
   assert.ok(jobs.release.includes(`uses: ${SHARED}release-version.yml@v1`));
   assert.ok(jobs.release.includes("source_sha: ${{ needs.build.outputs.source_sha }}"));
+  assert.ok(!mentionsDryRun(jobs.release), "no dry_run on release");
   assert.ok(!jobs.release.some((l) => l.startsWith("if:")));
   // publish: the real run on the release tag.
   assert.ok(jobs.publish.includes("needs: release"));
   assert.ok(jobs.publish.includes(`uses: ${SHARED}assets-publish.yml@v1`));
   assert.ok(jobs.publish.includes("if: needs.release.outputs.released == 'true'"));
   assert.ok(jobs.publish.includes("tag: ${{ needs.release.outputs.tag }}"));
-  assert.ok(!jobs.publish.some((l) => l.startsWith("dry_run")));
+  assert.ok(!mentionsDryRun(jobs.publish), "no dry_run on publish");
   // One release at a time, on the workflow: a job-level group would let a
   // later build cancel the tip's waiting release.
   assert.match(wf, /^concurrency:\n {2}group: release-version-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
   for (const [job, lines] of Object.entries(jobs)) {
     assert.ok(!lines.some((l) => l.startsWith("concurrency")), `no job-level concurrency on ${job}`);
+  }
+});
+
+test("the dry_run check catches the plain, quoted-key and flow-mapping forms", () => {
+  const wf = read("release.yml");
+  for (const [job, key] of [["release", "release_type"], ["publish", "tag"]]) {
+    assert.ok(!mentionsDryRun(releaseJobs(wf)[job]), `${job} starts clean`);
+    for (const form of ["dry_run: true", '"dry_run": true', "'dry_run': true"]) {
+      const mutated = wf.replace(new RegExp(`^( +)${key}: `, "m"), `$1${form}\n$1${key}: `);
+      assert.notEqual(mutated, wf);
+      assert.ok(mentionsDryRun(releaseJobs(mutated)[job]), `${job}: ${form}`);
+    }
+    const flow = wf.replace(new RegExp(`^( +)with:\n +${key}: (.*)$`, "m"), `$1with: { ${key}: $2, dry_run: true }`);
+    assert.notEqual(flow, wf);
+    assert.ok(mentionsDryRun(releaseJobs(flow)[job]), `${job}: flow mapping`);
   }
 });
 

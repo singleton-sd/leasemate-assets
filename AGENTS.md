@@ -29,7 +29,22 @@ white and grays only — no product accent colour.
 - Branch from latest `origin/main` in a dedicated worktree:
   `feat/<issue>-<kebab-title>` (or `fix/` / `docs/`).
 - Prefer conventional commits with the GitHub issue: `feat: #1 …`.
-- Open a PR for human review; do not merge.
+- Open the PR as a draft and mark it ready once CI is green on the latest
+  head and the pre-push review is done. Merging follows the handbook
+  `rules/agent-pr-workflow.md` ("Your own PR", "Merge your own PR" and "Leave
+  the merge to Pato"); this is a summary, and the rule wins (Pato, 24 Dec
+  2026, on #6). The agent that opened the PR merges it with a merge commit
+  once CI is green on the latest head, the review rounds are done (2 clean in
+  a row, or 5 with no serious finding open), every thread is answered and
+  resolved, and no human has requested changes or left an unanswered comment.
+  When it needs Pato's OK under the handbook's AGENTS.md rule 3 or 4 and he
+  has not given it (for example DNS, Azure, a security, cost or irreversible
+  change, or a revert that rolls back a live release; a deploy on merge alone
+  does not count), the brief says he merges it, the agent did not open it
+  (see "Your own PR"), or GitHub refuses the merge: mark it ready and leave it
+  for Pato with a `Left for Pato to merge: <reason>.` comment. A serious
+  finding still open after the last allowed push or after round 5 blocks the
+  merge: say so on the PR and open a `needs-pato` issue.
 
 ## Build / verify
 

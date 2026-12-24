@@ -6,7 +6,7 @@
 # build runs the assets-publish.yml build as a dry run on the merged commit
 # first; if it fails, nothing is tagged (singleton-sd/.github#196).
 # release-version.yml then releases only that built commit (source_sha) and
-# writes `chore(release): vX.Y.Z [skip ci]` (package.json,
+# writes `chore(release): vX.Y.Z` with the skip-ci marker (package.json,
 # CHANGELOG.md), the tag and the GitHub Release with the singleton-release App
 # (key from Key Vault over main-only OIDC, .github#110). When it released,
 # assets-publish.yml builds that tag once and publishes it: npm (Trusted
