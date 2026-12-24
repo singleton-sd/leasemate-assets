@@ -52,7 +52,8 @@ GitHub's other forms such as `ci skip`, `no ci`, `skip actions` or
 in a commit message, pull request title or description, or merge commit
 message, not even in prose or a quoted note: GitHub then starts no push or
 pull request workflow for that commit, and a pull request whose head commit
-has it gets no checks at all. A merge commit takes its message from the pull
+has it gets no push or pull request workflow runs, so none of this repo's
+checks. A merge commit takes its message from the pull
 request title (and can take the description), and a squash commit also lists
 the branch commits, so check the message before merging. Call it "the skip-ci
 marker" instead. Only the release commit above carries it.
