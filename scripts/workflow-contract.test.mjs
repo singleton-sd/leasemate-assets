@@ -15,14 +15,44 @@ test("release.yml keeps its name: it is the npm Trusted Publisher", () => {
   assert.ok(existsSync(join(WF, "release.yml")));
 });
 
-test("release.yml calls release-version then assets-publish on the release tag", () => {
+/** release.yml split into its jobs: name -> lines (trimmed) under `jobs:`. */
+function releaseJobs(wf) {
+  const jobs = {};
+  let name = "";
+  for (const line of wf.slice(wf.indexOf("\njobs:\n") + 7).split("\n")) {
+    const m = /^ {2}([a-z][a-z0-9_-]*):$/.exec(line);
+    if (m) jobs[(name = m[1])] = [];
+    else if (name) jobs[name].push(line.trim());
+  }
+  return jobs;
+}
+
+test("release.yml builds the merged commit, releases only it, then publishes the tag", () => {
   const wf = read("release.yml");
   assert.match(wf, /^permissions: \{\}$/m);
-  assert.match(wf, new RegExp(`uses: ${SHARED}release-version\\.yml@v1$`, "m"));
-  assert.match(wf, new RegExp(`uses: ${SHARED}assets-publish\\.yml@v1$`, "m"));
-  assert.match(wf, /if: needs\.release\.outputs\.released == 'true'/);
-  assert.match(wf, /tag: \$\{\{ needs\.release\.outputs\.tag \}\}/);
-  assert.doesNotMatch(wf, /dry_run/);
+  const jobs = releaseJobs(wf);
+  assert.deepEqual(Object.keys(jobs), ["build", "release", "publish"]);
+  // build: the assets-publish build as a dry run (singleton-sd/.github#196).
+  assert.ok(jobs.build.includes(`uses: ${SHARED}assets-publish.yml@v1`));
+  assert.ok(jobs.build.includes("dry_run: true"));
+  // release: only after a green build, and only the commit it built. No if:
+  // (always(), !cancelled()) that could let it run after a failed build.
+  assert.ok(jobs.release.includes("needs: build"));
+  assert.ok(jobs.release.includes(`uses: ${SHARED}release-version.yml@v1`));
+  assert.ok(jobs.release.includes("source_sha: ${{ needs.build.outputs.source_sha }}"));
+  assert.ok(!jobs.release.some((l) => l.startsWith("if:")));
+  // publish: the real run on the release tag.
+  assert.ok(jobs.publish.includes("needs: release"));
+  assert.ok(jobs.publish.includes(`uses: ${SHARED}assets-publish.yml@v1`));
+  assert.ok(jobs.publish.includes("if: needs.release.outputs.released == 'true'"));
+  assert.ok(jobs.publish.includes("tag: ${{ needs.release.outputs.tag }}"));
+  assert.ok(!jobs.publish.some((l) => l.startsWith("dry_run")));
+  // One release at a time, on the workflow: a job-level group would let a
+  // later build cancel the tip's waiting release.
+  assert.match(wf, /^concurrency:\n {2}group: release-version-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
+  for (const [job, lines] of Object.entries(jobs)) {
+    assert.ok(!lines.some((l) => l.startsWith("concurrency")), `no job-level concurrency on ${job}`);
+  }
 });
 
 test("no workflow uses an environment, a release secret or an npm token", () => {

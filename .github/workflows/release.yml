@@ -3,7 +3,10 @@
 # (fix/perf: patch, feat: minor; others: none). Closing a milestone titled
 # `vX.Y.Z ...` cuts exactly that version; a manual run can force a type.
 #
-# release-version.yml writes `chore(release): vX.Y.Z [skip ci]` (package.json,
+# build runs the assets-publish.yml build as a dry run on the merged commit
+# first; if it fails, nothing is tagged (singleton-sd/.github#196).
+# release-version.yml then releases only that built commit (source_sha) and
+# writes `chore(release): vX.Y.Z [skip ci]` (package.json,
 # CHANGELOG.md), the tag and the GitHub Release with the singleton-release App
 # (key from Key Vault over main-only OIDC, .github#110). When it released,
 # assets-publish.yml builds that tag once and publishes it: npm (Trusted
@@ -26,20 +29,34 @@ on:
         options: [auto, patch, minor, major]
         default: auto
 
+# On the workflow, not the release job: releases run one at a time, a running
+# one is never cancelled, and GitHub keeps only the newest waiting run, which
+# builds the commit it releases. On the release job, a build that finishes
+# later could cancel the tip's waiting release (singleton-sd/.github#196).
+concurrency:
+  group: release-version-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
+  build:
+    permissions:
+      contents: read
+      id-token: write # checked when the run starts, even on a dry run
+    uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
+    with:
+      dry_run: true
+
   release:
-    # Releases run one at a time and a running release is never cancelled.
-    concurrency:
-      group: release-version
-      cancel-in-progress: false
+    needs: build
     permissions:
       contents: read
       id-token: write # push job: Key Vault read of the App key (.github#110)
     uses: singleton-sd/.github/.github/workflows/release-version.yml@v1
     with:
       release_type: ${{ inputs.release_type || '' }}
+      source_sha: ${{ needs.build.outputs.source_sha }}
 
   publish:
     needs: release
