@@ -19,14 +19,20 @@ This repo follows the Singleton asset-repo standard
 (singleton-sd/.github `docs/assets.md`, singleton-sd/.github#112).
 `.github/workflows/release.yml` runs on every merge to `main`:
 
-1. `release-version.yml` (shared, semantic-release) picks the version from
+1. `build`: `assets-publish.yml` as a dry run builds and tests the merged
+   commit (`pnpm install --frozen-lockfile`, `validate`, `test`, `build`,
+   pack, verify). If it fails, nothing is tagged (singleton-sd/.github#196).
+2. `release-version.yml` (shared, semantic-release) picks the version from
    the commit types and pushes `chore(release): vX.Y.Z [skip ci]`
    (`package.json` and `CHANGELOG.md`), the `vX.Y.Z` tag and the GitHub
    Release with the singleton-release App. The App key comes from Key Vault
    over main-only OIDC; there is no repo secret. Closing a milestone titled
    `vX.Y.Z ...` cuts exactly that version; `workflow_dispatch` can force
-   `patch`, `minor` or `major`.
-2. When it released, `assets-publish.yml` (shared) builds that tag once
+   `patch`, `minor` or `major`. It releases only the commit `build` built:
+   when `main` moved on meanwhile, a push run releases nothing and the run
+   for the newer commit releases it; a milestone or manual run fails, so
+   re-close the milestone or start a new manual run.
+3. When it released, `assets-publish.yml` (shared) builds that tag once
    (`pnpm install --frozen-lockfile`, `validate`, `test`, `build`), then:
    - publishes `@singleton-sd/leasemate-assets` to npm with Trusted
      Publishing (no `NPM_TOKEN`);
