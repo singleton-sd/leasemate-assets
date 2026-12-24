@@ -23,8 +23,8 @@ This repo follows the Singleton asset-repo standard
    commit (`pnpm install --frozen-lockfile`, `validate`, `test`, `build`,
    pack, verify). If it fails, nothing is tagged (singleton-sd/.github#196).
 2. `release-version.yml` (shared, semantic-release) picks the version from
-   the commit types and pushes `chore(release): vX.Y.Z [skip ci]`
-   (`package.json` and `CHANGELOG.md`), the `vX.Y.Z` tag and the GitHub
+   the commit types and pushes `chore(release): vX.Y.Z` with the skip-ci
+   marker (`package.json` and `CHANGELOG.md`), the `vX.Y.Z` tag and the GitHub
    Release with the singleton-release App. The App key comes from Key Vault
    over main-only OIDC; there is no repo secret. Closing a milestone titled
    `vX.Y.Z ...` cuts exactly that version; `workflow_dispatch` can force
@@ -48,13 +48,14 @@ This repo follows the Singleton asset-repo standard
 
 Never write the skip-ci marker (the words `skip ci` in square brackets, or
 GitHub's other forms such as `ci skip`, `no ci`, `skip actions` or
-`actions skip` in square brackets) anywhere in a commit message, pull request
-title or merge commit message, not even in prose or a quoted note: GitHub then
-starts no push or pull request workflow for that commit, and a pull request
-whose head commit has it gets no checks at all. A merge commit takes its
-message from the pull request title, and a squash commit also lists the branch
-commits, so check the message before merging. Call it "the skip-ci marker"
-instead. Only the release commit above carries it.
+`actions skip` in square brackets, or a `skip-checks: true` trailer) anywhere
+in a commit message, pull request title or description, or merge commit
+message, not even in prose or a quoted note: GitHub then starts no push or
+pull request workflow for that commit, and a pull request whose head commit
+has it gets no checks at all. A merge commit takes its message from the pull
+request title (and can take the description), and a squash commit also lists
+the branch commits, so check the message before merging. Call it "the skip-ci
+marker" instead. Only the release commit above carries it.
 
 A merge that releases nothing (`docs:`, `chore:`, `ci:` only) publishes
 nothing, so the Pages root is always the latest release. A failed publish job
