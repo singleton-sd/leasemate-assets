@@ -45,13 +45,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Commit types pick the release bump (singleton-sd/.github docs/release.md).
-  commitlint:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-    uses: singleton-sd/.github/.github/workflows/commitlint.yml@v1
-
   # The release build, packed and verified, nothing published.
   assets-dry-run:
     if: github.event_name == 'pull_request'

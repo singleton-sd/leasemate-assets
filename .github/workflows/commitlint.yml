@@ -1,0 +1,23 @@
+# Commit types pick the release bump (singleton-sd/.github docs/release.md),
+# and a squash merge can land the PR title on main, so both are linted with
+# the shared rules. The title comes from the event: "edited" re-runs the
+# check after a retitle (singleton-sd/.github#254). "edited" also fires on
+# body edits, so this file holds commitlint only and the build stays in its
+# own workflow.
+name: Commitlint
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: commitlint-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  commitlint:
+    permissions:
+      contents: read
+    uses: singleton-sd/.github/.github/workflows/commitlint.yml@v1

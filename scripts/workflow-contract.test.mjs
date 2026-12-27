@@ -84,13 +84,24 @@ test("no workflow uses an environment, a release secret or an npm token", () => 
 });
 
 test("only the shared workflows publish: no local Pages or snapshot workflow", () => {
-  assert.deepEqual(readdirSync(WF).sort(), ["release.yml", "validate.yml"]);
+  assert.deepEqual(readdirSync(WF).sort(), ["commitlint.yml", "release.yml", "validate.yml"]);
 });
 
-test("pull requests run commitlint and the publish dry run", () => {
+test("pull requests run the publish dry run", () => {
   const wf = read("validate.yml");
-  assert.match(wf, new RegExp(`uses: ${SHARED}commitlint\\.yml@v1$`, "m"));
   assert.match(wf, /uses: singleton-sd\/\.github\/\.github\/workflows\/assets-publish\.yml@v1\n\s+with:\n\s+dry_run: true/);
+});
+
+// The title check reads the title from the event, so a retitle needs a run of
+// its own; "edited" also fires on body edits, so commitlint stays out of the
+// build workflow (singleton-sd/.github#254).
+test("commitlint has its own workflow that re-runs when a PR is edited", () => {
+  const wf = read("commitlint.yml");
+  assert.match(wf, /^on:\n  pull_request:\n    types: \[opened, synchronize, reopened, edited\]\n/m);
+  assert.match(wf, /^permissions: \{\}$/m);
+  assert.match(wf, /^  commitlint:\n    permissions:\n      contents: read\n/m);
+  assert.match(wf, new RegExp(`uses: ${SHARED}commitlint\\.yml@v1$`, "m"));
+  assert.doesNotMatch(read("validate.yml"), /commitlint/);
 });
 
 test("no local release tool is configured", () => {
