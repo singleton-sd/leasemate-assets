@@ -1,6 +1,7 @@
 # Commit types pick the release bump (singleton-sd/.github docs/release.md),
-# and a squash merge can land the PR title on main, so both are linted with
-# the shared rules. The title comes from the event: "edited" re-runs the
+# so every commit and the PR title are linted with the shared rules. PRs
+# land with merge commits only, so squash_merge is false: no room is kept
+# for a squash's " (#N)" (singleton-sd/.github#315, leasemate-assets#14). The title comes from the event: "edited" re-runs the
 # check after a retitle (singleton-sd/.github#254). "edited" also fires on
 # body edits, so this file holds commitlint only and the build stays in its
 # own workflow.
@@ -21,3 +22,5 @@ jobs:
     permissions:
       contents: read
     uses: singleton-sd/.github/.github/workflows/commitlint.yml@v1
+    with:
+      squash_merge: false
