@@ -3,8 +3,9 @@
 # (fix/perf: patch, feat: minor; others: none). Closing a milestone titled
 # `vX.Y.Z ...` cuts exactly that version; a manual run can force a type.
 #
-# build runs the assets-publish.yml build as a dry run on the merged commit
-# first; if it fails, nothing is tagged (singleton-sd/.github#196).
+# build runs the shared assets-build.yml (the assets-publish.yml build, no
+# token) on the merged commit first; if it fails, nothing is tagged
+# (singleton-sd/.github#196).
 # release-version.yml then releases only that built commit (source_sha) and
 # writes `chore(release): vX.Y.Z` with the skip-ci marker (package.json,
 # CHANGELOG.md), the tag and the GitHub Release with the singleton-release App
@@ -29,12 +30,27 @@ on:
         options: [auto, patch, minor, major]
         default: auto
 
-# On the workflow, not the release job: releases run one at a time, a running
-# one is never cancelled, and GitHub keeps only the newest waiting run, which
-# builds the commit it releases. On the release job, a build that finishes
-# later could cancel the tip's waiting release (singleton-sd/.github#196).
+# On the workflow, not the release job: GitHub keeps only the newest waiting
+# run (push, milestone or manual), which builds the commit it releases. On
+# the release job, a build that finishes later could cancel the tip's waiting
+# release. Scoped to the ref, so a manual run from another branch can't
+# cancel main's waiting run (.github#196). A closed planning milestone (title
+# not v<digit>) releases nothing, so it runs in a group of its own and can't
+# cancel a waiting release run or be cancelled by one (.github#219). A title
+# with a leading space stays in the queue (release-version trims it); other
+# leading whitespace (a tab) can't be tested here, so start release titles
+# with v<digit>.
 concurrency:
-  group: release-version-${{ github.ref }}
+  group: >-
+    ${{ github.event_name == 'milestone'
+    && !(startsWith(github.event.milestone.title, ' ')
+    || startsWith(github.event.milestone.title, 'v0') || startsWith(github.event.milestone.title, 'v1')
+    || startsWith(github.event.milestone.title, 'v2') || startsWith(github.event.milestone.title, 'v3')
+    || startsWith(github.event.milestone.title, 'v4') || startsWith(github.event.milestone.title, 'v5')
+    || startsWith(github.event.milestone.title, 'v6') || startsWith(github.event.milestone.title, 'v7')
+    || startsWith(github.event.milestone.title, 'v8') || startsWith(github.event.milestone.title, 'v9'))
+    && format('release-noop-{0}', github.run_id)
+    || format('release-version-{0}', github.ref) }}
   cancel-in-progress: false
 
 permissions: {}
@@ -43,10 +59,7 @@ jobs:
   build:
     permissions:
       contents: read
-      id-token: write # checked when the run starts, even on a dry run
-    uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
-    with:
-      dry_run: true
+    uses: singleton-sd/.github/.github/workflows/assets-build.yml@v1
 
   release:
     needs: build
@@ -63,7 +76,7 @@ jobs:
     if: needs.release.outputs.released == 'true'
     permissions:
       contents: read
-      id-token: write # npm Trusted Publishing; pages job: Key Vault read
+      id-token: write # npm Trusted Publishing (public repos only); pages job: Key Vault read
     uses: singleton-sd/.github/.github/workflows/assets-publish.yml@v1
     with:
       tag: ${{ needs.release.outputs.tag }}

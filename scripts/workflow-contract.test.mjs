@@ -10,6 +10,20 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const WF = join(ROOT, ".github/workflows");
 const read = (name) => readFileSync(join(WF, name), "utf8");
 const SHARED = "singleton-sd/.github/.github/workflows/";
+// The caller's concurrency block from singleton-sd/.github docs/assets.md.
+const CONCURRENCY = `concurrency:
+  group: >-
+    \${{ github.event_name == 'milestone'
+    && !(startsWith(github.event.milestone.title, ' ')
+    || startsWith(github.event.milestone.title, 'v0') || startsWith(github.event.milestone.title, 'v1')
+    || startsWith(github.event.milestone.title, 'v2') || startsWith(github.event.milestone.title, 'v3')
+    || startsWith(github.event.milestone.title, 'v4') || startsWith(github.event.milestone.title, 'v5')
+    || startsWith(github.event.milestone.title, 'v6') || startsWith(github.event.milestone.title, 'v7')
+    || startsWith(github.event.milestone.title, 'v8') || startsWith(github.event.milestone.title, 'v9'))
+    && format('release-noop-{0}', github.run_id)
+    || format('release-version-{0}', github.ref) }}
+  cancel-in-progress: false
+`;
 
 test("release.yml keeps its name: it is the npm Trusted Publisher", () => {
   assert.ok(existsSync(join(WF, "release.yml")));
@@ -35,9 +49,9 @@ test("release.yml builds the merged commit, releases only it, then publishes the
   assert.match(wf, /^permissions: \{\}$/m);
   const jobs = releaseJobs(wf);
   assert.deepEqual(Object.keys(jobs), ["build", "release", "publish"]);
-  // build: the assets-publish build as a dry run (singleton-sd/.github#196).
-  assert.ok(jobs.build.includes(`uses: ${SHARED}assets-publish.yml@v1`));
-  assert.ok(jobs.build.includes("dry_run: true"));
+  // build: the assets-publish build with no token (singleton-sd/.github#196).
+  assert.ok(jobs.build.includes(`uses: ${SHARED}assets-build.yml@v1`));
+  assert.deepEqual(jobs.build.filter((l) => l.startsWith("id-token")), [], "build needs no id-token");
   // release: only after a green build, and only the commit it built. No if:
   // (always(), !cancelled()) that could let it run after a failed build.
   assert.ok(jobs.release.includes("needs: build"));
@@ -53,7 +67,9 @@ test("release.yml builds the merged commit, releases only it, then publishes the
   assert.ok(!mentionsDryRun(jobs.publish), "no dry_run on publish");
   // One release at a time, on the workflow: a job-level group would let a
   // later build cancel the tip's waiting release.
-  assert.match(wf, /^concurrency:\n {2}group: release-version-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false$/m);
+  // A closed planning milestone gets a group of its own, so it can't replace
+  // a waiting push run (singleton-sd/.github#219): the docs/assets.md block as is.
+  assert.ok(wf.includes(CONCURRENCY), "concurrency is the caller block from docs/assets.md");
   for (const [job, lines] of Object.entries(jobs)) {
     assert.ok(!lines.some((l) => l.startsWith("concurrency")), `no job-level concurrency on ${job}`);
   }
